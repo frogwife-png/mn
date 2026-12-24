@@ -86,13 +86,13 @@
     } };
 
   /* ── 7층 천 개의 손: 진열장 사진의 불상 자리마다 빛을 준다 ── */
-  SC.buddha = { w: 1200, h: 520, dur: 15, poster: 4, loop: true, ch: [0, 1, 2, 3, 4].map(function (i) { return [i * 3, ['손 모양 ' + (i + 1), (i + 1) + '-р мутрын хэлбэр', 'Hand gesture ' + (i + 1)]]; }),
+  SC.buddha = { w: 1870, h: 652, dur: 15, poster: 4, loop: true, ch: [0, 1, 2, 3, 4].map(function (i) { return [i * 3, ['손 모양 ' + (i + 1), (i + 1) + '-р мутрын хэлбэр', 'Hand gesture ' + (i + 1)]]; }),
     draw: function (c, t, s) {
-      c.clearRect(0, 0, 1200, 520); var on = s.on === undefined ? 1 : s.on; if (on < .03) return; var n = t / 3 | 0, u = t % 3, r = K.rng(17);
+      c.clearRect(0, 0, 1870, 652); var on = s.on === undefined ? 1 : s.on; if (on < .03) return; c.save(); c.translate(0, 80); var n = t / 3 | 0, u = t % 3, r = K.rng(17);
       var hole = K.once('bh', 96, 96, function (g) { g.translate(48, 48); g.scale(.78, 1); var q = g.createRadialGradient(0, 0, 8, 0, 0, 48); q.addColorStop(0, '#000'); q.addColorStop(.45, 'rgba(0,0,0,.92)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(-60, -48, 120, 96); }), warm = K.once('bw', 96, 128, function (g) { var q = g.createRadialGradient(48, 52, 2, 48, 60, 46); q.addColorStop(0, 'rgba(255,206,120,.75)'); q.addColorStop(.4, 'rgba(230,150,60,.34)'); q.addColorStop(1, 'rgba(120,60,10,0)'); g.fillStyle = q; g.fillRect(0, 0, 96, 128); });
-      c.fillStyle = 'rgba(6,5,8,' + .86 * on + ')'; c.fillRect(0, 0, 1200, 520); var L = [];
+      c.fillStyle = 'rgba(6,5,8,' + .86 * on + ')'; c.beginPath(); [0, -76, 138, -77, 574, -62, 1072, -46, 1872, -21, 1872, 499, 1121, 515, 574, 534, 138, 564, 0, 569].forEach(function (v, i, a) { if (!(i % 2)) c.lineTo(v, a[i + 1]); }); c.fill(); var L = [];
       BUD.forEach(function (p, i) { var g = r() * 5 | 0, f = r(), k = 0, d = Math.hypot(p[0] - 180, p[1] - 260) / 1100; if (g === n) k = sg(u, .05 + d * 1.1, .4 + d * 1.1) * (1 - sg(u, 2.55 + f * .25, 3)); if (g === (n + 1) % 5) k = Math.max(k, .12 * sg(u, 2.2, 3)); if (k > .01) L.push([p[0], p[1], k * on, f]); });
       c.save(); c.globalCompositeOperation = 'destination-out'; L.forEach(function (q) { c.globalAlpha = q[2]; c.drawImage(hole, q[0] - 24, q[1] - 30, 48, 60); }); c.restore();
-      c.save(); c.globalCompositeOperation = 'lighter'; L.forEach(function (q) { c.globalAlpha = q[2] * (.62 + .10 * Math.sin(t * 5 + q[3] * 30)); c.drawImage(warm, q[0] - 25, q[1] - 32, 50, 66); }); c.restore();
+      c.save(); c.globalCompositeOperation = 'lighter'; L.forEach(function (q) { c.globalAlpha = q[2] * (.62 + .10 * Math.sin(t * 5 + q[3] * 30)); c.drawImage(warm, q[0] - 25, q[1] - 32, 50, 66); }); c.restore(); c.restore();
     } };
 })(window.K);
