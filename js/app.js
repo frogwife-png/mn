@@ -36,7 +36,7 @@ var T = function (s) { if (s === undefined || s === null) return ''; var p = Str
     },
     theme: function () {
       return head(1) + '<section class="big"><div class="w"><small>' + T(TH.tl) + '</small><h2>' + T(TH.t) + '</h2><div class="two">' + map(TH.two, function (x) { return '<div><h3>' + T(x[0]) + '</h3><p>' + T(x[1]) + '</p></div>'; }) + '</div></div></section>' +
-        band(h2(TH.vh) + '<div class="vals">' + map(TH.v, function (v) { return '<article>' + pic(v[4], v[2], { nocap: 1 }) + '<div><h3>' + T(v[0]) + '</h3><p>' + T(v[1]) + '</p><p class="em">' + T(v[2]) + '</p><p class="fine">' + T(TH.care) + ': ' + T(v[3]) + '</p></div></article>'; }) + '</div>') +
+        band(h2(TH.vh) + '<div class="vals">' + map(TH.v, function (v, i) { return '<article class="v' + (i + 1) + '"><h3>' + T(v[0]) + '</h3>' + pic(v[4], v[2], { nocap: 1 }) + '<p class="d">' + T(v[1]) + '</p><p class="em"><small>' + T(TH.where) + '</small><span>' + T(v[2]).replace(/(\D), /g, '$1</span><span>') + '</span></p><p class="ca"><small>' + T(TH.care) + '</small>' + T(v[3]) + '</p></article>'; }) + '</div>') +
         band(h2(TH.ph, TH.pl) + '<ol class="prin">' + map(TH.p, function (p) { return '<li><h3>' + T(p[0]) + '</h3><p>' + T(p[1]) + '</p></li>'; }) + '</ol>', 'tint') + next(1);
     },
     floors: function () {
