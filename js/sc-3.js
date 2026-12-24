@@ -1,0 +1,112 @@
+/* 3층: 땅속 20미터, 고분을 읽다, 비문의 빛, 유적지 3D 공간기록. 비문·문서 해설 화면(여러 층 공용) */
+(function (K) {
+  'use strict';
+  var sg = K.sg, cl = K.cl, mix = K.mix, tx = K.tx, box = K.box, glow = K.glow, dot = K.dot, ln = K.ln, tag = K.tag, rr = K.rr, TAU = K.TAU, GOLD = '#e8bd6a';
+  function key(t, k) { if (t <= k[0][0]) return k[0].slice(1); for (var i = 1; i < k.length; i++) if (t < k[i][0]) { var e = K.ez((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])); return k[i].slice(1).map(function (v, j) { return mix(k[i - 1][j + 1], v, e); }); } return k[k.length - 1].slice(1); }
+  K.key = key;
+  K.cut = function (c, n, x, y, h, o) { // 실제 유물 사진(배경 없음)을 가운데 맞춰 놓기
+    var i = GX.img(n); if (!i) return 0; o = o || {}; var w = h * i.naturalWidth / i.naturalHeight; c.save(); if (o.a !== undefined) c.globalAlpha *= o.a; c.translate(x, y); if (o.r) c.rotate(o.r); if (o.sh) { c.shadowColor = o.sh; c.shadowBlur = o.sb || 26; c.shadowOffsetY = o.sy || 0; } c.drawImage(i, -w / 2, -h / 2, w, h); c.restore(); return w;
+  };
+  K.ph = function (c, n, x, y, w, h, z, px, py) { // 사진을 칸에 가득 채우기. z 확대, px·py 보는 자리(0~1)
+    var i = GX.img(n); if (!i) return false; var r = Math.max(w / i.naturalWidth, h / i.naturalHeight) * (z || 1), a = w / r, b = h / r; c.drawImage(i, cl((i.naturalWidth - a) * (px === undefined ? .5 : px), 0, i.naturalWidth - a), cl((i.naturalHeight - b) * (py === undefined ? .5 : py), 0, i.naturalHeight - b), a, b, x, y, w, h); return true;
+  };
+  K.vig = function (c, w, h, a, col) { var g = c.createRadialGradient(w / 2, h / 2, h * .35, w / 2, h / 2, w * .62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(' + (col || '3,4,8') + ',' + a + ')'); c.fillStyle = g; c.fillRect(0, 0, w, h); };
+  K.shade = function (c, y, w, h, a) { var g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(5,7,13,0)'); g.addColorStop(1, 'rgba(5,7,13,' + a + ')'); c.fillStyle = g; c.fillRect(0, y, w, h); };
+  K.lead = function (c, x, y, X, Y, s, z, a, col) { // 이름표를 가는 선으로 잇기
+    if (a <= 0) return; c.save(); c.globalAlpha *= a; col = col || GOLD; var k = cl(a * 1.3), ex = mix(x, X, k), ey = mix(y, Y, k); ln(c, [[x, y], [ex, ey]], col, 2); dot(c, x, y, 5, col); dot(c, x, y, 11, null, col, 1.5); if (k >= 1) tag(c, s, X + (X >= x ? 0 : 0), Y, z, { al: X >= x ? 'left' : 'right', f: 'rgba(8,12,22,.82)' }); c.restore();
+  };
+
+  /* ── 땅속 20미터 ── */
+  var DEP = [['지면과 봉분', 'Газрын гадарга, булшны далан', 'Ground and mound'], ['지층', 'Хөрсний үе', 'Layers of earth and stone'], ['수레', 'Тэрэг', 'Chariot'], ['목곽', 'Модон бунхан', 'Timber chamber'], ['관', 'Авс', 'Coffin']];
+  var DF = 'uniform sampler2D T,D;uniform float yc,wh,zm,xc,lamp,t,sw;varying vec2 uv;void main(){vec2 s=(uv-.5)/zm;s.y*=wh;vec2 q=vec2(xc,yc)+s;for(int i=0;i<16;i++){float d=texture2D(D,q).r;float f=mix(.90,1.04,d);vec2 n=vec2(xc+(s.x+sw*(d-.8)*.05)/f,yc+s.y/f);q=mix(q,n,.55);}\n' +
+    'float d=texture2D(D,q).r;vec3 c=texture2D(T,q).rgb;float e=.0016;float nx=texture2D(D,q+vec2(e*2.,0.)).r-texture2D(D,q-vec2(e*2.,0.)).r;vec2 v=(uv-.5)*vec2(2.2,1.);float r=length(v-vec2(sw*.25,-.02));float li=1.55*exp(-r*r*2.4)+.10;li*=1.+nx*sw*2.;float air=1.-smoothstep(.15,.24,q.y);vec3 warm=mix(vec3(1.),vec3(1.12,.96,.76)*li,lamp*(1.-air));c*=warm;c=mix(c,c*(.55+.45*d),lamp*.6);\n' +
+    'float gl=smoothstep(.55,.95,max(c.r-c.b*1.35,0.)*2.2)*step(.84,q.y)*step(d,.95);c+=vec3(1.,.72,.25)*gl*(.5+.5*sin(t*2.6+q.x*60.))*.25;c+=(h1(uv*913.+fract(t))-.5)*.025;gl_FragColor=vec4(c,1.);}';
+  SC.descent = { w: 1600, h: 728, dur: 20, poster: 10.4, ch: [[0, DEP[0]], [4, DEP[1]], [8.5, DEP[2]], [12.5, DEP[3]], [16.5, DEP[4]]],
+    draw: function (c, t) {
+      var W = 1600, H = 728; c.fillStyle = '#120c08'; c.fillRect(0, 0, W, H); if (!GX.need('tall', 'tall_d')) return;
+      var k = key(t, [[0, .131, 1, .5], [1.8, .135, 1, .5], [4.8, .30, 1.04, .5], [8.2, .50, 1.04, .5], [9.8, .632, 1.45, .49], [12, .636, 1.62, .49], [14.2, .815, 1.18, .5], [16, .82, 1.22, .5], [18.2, .862, 2.1, .495], [20, .864, 2.35, .495]]), yc = k[0], zm = k[1], dep = cl((yc - .150) / (.872 - .150)), lamp = sg(yc, .17, .30), sw = Math.sin(t * .7);
+      if (GX.begin(W, H)) { GX.fill('desc', DF, { T: GX.tex('tall'), D: GX.tex('tall_d'), yc: yc, wh: (H / W) * 1360 / 2380, zm: zm, xc: k[2], lamp: lamp, t: t, sw: sw }); GX.end(c, 0, 0, W, H); }
+      else { var i0 = GX.img('tall'), a = i0.naturalWidth / zm, b = a * H / W; c.drawImage(i0, (i0.naturalWidth - a) * k[2], yc * i0.naturalHeight - b / 2, a, b, 0, 0, W, H); }
+      var r = K.rng(9), i; if (lamp > .05) { c.save(); c.globalCompositeOperation = 'lighter'; for (i = 0; i < 90; i++) { var z = .3 + r() * r() * 1.6, x = (r() * W + t * 14 * z + Math.sin(t + i) * 12) % W, y = ((r() * H * 1.4 - (yc * 5200 * z + t * 6)) % H + H) % H; c.fillStyle = 'rgba(255,214,150,' + lamp * (.10 + .22 * r()) + ')'; c.beginPath(); c.arc(x, y, .8 + z * 1.5, 0, TAU); c.fill(); } c.restore(); }
+      K.shade(c, 470, W, 258, .72); var gx = 1490, y0 = 92, y1 = 610, gy = mix(y0, y1, dep); c.save(); c.shadowColor = '#000'; c.shadowBlur = 10; ln(c, [[gx, y0], [gx, y1]], 'rgba(255,255,255,.45)', 2); for (i = 0; i <= 20; i++) ln(c, [[gx - (i % 5 ? 9 : 20), y0 + (y1 - y0) * i / 20], [gx, y0 + (y1 - y0) * i / 20]], 'rgba(255,255,255,' + (i / 20 <= dep ? .95 : .4) + ')', 2); ln(c, [[gx, y0], [gx, gy]], '#ffcf70', 5); K.poly(c, [[gx + 10, gy], [gx + 30, gy - 13], [gx + 30, gy + 13]], '#ffcf70'); c.restore();
+      tx(c, '0 m', gx - 34, y0, 24, '#fff', { al: 'right', sh: '#000' }); tx(c, ['약 20 m', '≈20 м', 'approx. 20 m'], gx - 34, y1, 24, '#fff', { al: 'right', sh: '#000' }); if (dep > .08 && dep < .92) tx(c, Math.round(dep * 20) + ' m', gx - 34, gy, 34, '#ffcf70', { al: 'right', b: 700, sh: '#000' });
+      var n = t < 4 ? 0 : t < 8.5 ? 1 : t < 12.5 ? 2 : t < 16.5 ? 3 : 4, st = [0, 4, 8.5, 12.5, 16.5][n], al = sg(t, st, st + .8); tx(c, '0' + (n + 1), 84, 598, 34, '#ffcf70', { b: 700, a: al, sh: '#000' }); tx(c, DEP[n], 84, 652, 52, '#fff', { b: 700, a: al, sh: '#000' });
+    } };
+
+  /* ── 고분을 읽다 ── */
+  var ZF = 'uniform sampler2D T,D;uniform vec4 a;uniform float t,dim;varying vec2 uv;float bx(vec2 u,vec4 r,float s){return smoothstep(r.x-s,r.x+s,u.x)*smoothstep(r.z+s,r.z-s,u.x)*smoothstep(r.y-s,r.y+s,u.y)*smoothstep(r.w+s,r.w-s,u.y);}\n' +
+    'void main(){vec2 u=.5+(uv-.5)/1.03;for(int i=0;i<10;i++){float d=texture2D(D,u).r;u=mix(u,.5+(uv-.5)/1.03-vec2(sin(t*.5)*.016,0.)*(d-.6),.6);}vec3 c=texture2D(T,u).rgb;float g=dot(c,vec3(.33)),st=smoothstep(.16,.02,abs(c.r-c.b)*1.5-.02)*smoothstep(.10,.2,g);\n' +
+    'float m1=bx(u,vec4(.20,-.1,.78,.108),.012)*st,m2=max(bx(u,vec4(.315,.215,.67,.30),.01),bx(u,vec4(.36,.375,.63,.452),.01))*st+max(bx(u,vec4(.27,.16,.345,.235),.01),max(bx(u,vec4(.655,.14,.74,.215),.01),max(bx(u,vec4(.62,.31,.70,.39),.01),max(bx(u,vec4(.31,.345,.375,.425),.01),max(bx(u,vec4(.36,.52,.41,.585),.01),bx(u,vec4(.59,.475,.67,.555),.01))))))*st,m3=bx(u,vec4(.402,.705,.628,.938),.008),m4=bx(u,vec4(.452,.80,.557,.88),.012);\n' +
+    'float w=.55+.45*sin(t*3.);vec3 o=c*mix(1.75,.80,dim);o=mix(o,c*2.1*vec3(1.08,.98,.80)+vec3(.10,.07,.02),sat(m1)*a.x);o=mix(o,c*2.2*vec3(.82,1.0,1.18)+vec3(.02,.07,.12),sat(m2)*a.y);o=mix(o,c*2.0*vec3(1.1,.95,.75)+vec3(.05,.03,.0),m3*a.z);o+=vec3(1.,.72,.3)*m4*a.w*(.10+.10*w);gl_FragColor=vec4(o,1.);}';
+  SC.tombwall = { w: 1200, h: 900, dur: 16, poster: 14, ch: [[0, ['봉분', 'Далан', 'Mound']], [4, ['돌층', 'Чулуун үе', 'Stone layer']], [7.5, ['목곽', 'Модон бунхан', 'Timber chamber']], [11, ['칠기와 관 장식', 'Будагт эдлэл, авсны чимэг', 'Lacquerware and coffin ornament']]],
+    draw: function (c, t) {
+      var W = 1200, H = 900; c.fillStyle = '#1a110a'; c.fillRect(0, 0, W, H); if (!GX.need('tb', 'tb_d', 'coffin', 'cup')) return; var S = SC.tombwall.ch, a1 = sg(t, .4, 1.4) * (1 - .75 * sg(t, 3.6, 4.4)), a2 = sg(t, 4, 5) * (1 - .75 * sg(t, 7.2, 8)), a3 = sg(t, 7.5, 8.6), a4 = sg(t, 11, 12);
+      if (GX.begin(W, H)) { GX.fill('zone', ZF, { T: GX.tex('tb'), D: GX.tex('tb_d'), a: [a1, a2, a3, a4], t: t, dim: sg(t, 0, .8) }); GX.end(c, 0, 0, W, H); } else K.ph(c, 'tb', 0, 0, W, H);
+      K.lead(c, 760, 62, 946, 118, S[0][1], 32, sg(t, .8, 1.7) * (t > 11 ? 1 - a4 * .7 : 1)); K.lead(c, 706, 236, 946, 262, S[1][1], 32, sg(t, 4.5, 5.4) * (t > 11 ? 1 - a4 * .7 : 1), '#9fd3f2'); K.lead(c, 742, 700, 946, 640, S[2][1], 32, sg(t, 8, 8.9) * (t > 11 ? 1 - a4 : 1), '#ffb45f');
+      if (a4 > 0) { c.save(); c.globalAlpha = a4; var x = mix(1260, 742, K.ez(cl((t - 11) / 1.3))); [[96, 'coffin', ['칠관의 금박 무늬', 'Авсны алтан хээ', 'Gilt pattern on the lacquered coffin'], [600, 408]], [470, 'cup', ['칠기 조각', 'Будагт савны хэлтэрхий', 'Lacquer vessel fragment'], [520, 440]]].forEach(function (q, i) { var y = q[0], h = 344; ln(c, [[600 - i * 86, 762 + i * 28], [x, y + h - 40]], 'rgba(232,189,106,.8)', 2); box(c, x, y, 420, h, 10, '#0d0b0c', 'rgba(232,189,106,.7)', 2); c.save(); rr(c, x + 10, y + 10, 400, h - 76, 6); c.clip(); if (i) { var g = c.createRadialGradient(x + 210, y + 130, 10, x + 210, y + 130, 240); g.addColorStop(0, '#4b3a28'); g.addColorStop(1, '#15100c'); c.fillStyle = g; c.fillRect(x, y, 420, h); K.cut(c, 'cup', x + 210, y + 142, 186, { sh: '#000', sy: 16 }); } else { K.ph(c, 'coffin', x + 10, y + 10, 400, h - 76, 1.25 + .1 * Math.sin(t * .6), .5 + .3 * Math.sin(t * .4), .5); var u = c.createLinearGradient(x - 200 + (t * 220 % 900), y, x + (t * 220 % 900), y + 90); u.addColorStop(0, 'rgba(255,230,160,0)'); u.addColorStop(.5, 'rgba(255,230,160,.32)'); u.addColorStop(1, 'rgba(255,230,160,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = u; c.fillRect(x, y, 420, h); } c.restore(); tx(c, q[2], x + 210, y + h - 34, LANG ? 22 : 27, '#fff', { al: 'center' }); }); tx(c, ['유물 사진: 3층 전시품', 'Үзмэрийн зураг: 3 давхрын үзмэр', 'Photographs: Floor 3 exhibits'], 742 + 420, 850, 22, '#d9cdb8', { al: 'right', a: a4 }); c.restore(); }
+    } };
+
+  /* ── 비문: 빛의 방향 ── */
+  SC.stele = { w: 1280, h: 720, dur: 10, poster: 3, loop: true, ctl: [{ k: 'ang', type: 'range', min: 0, max: 360, step: 1, v: 200, lab: ['빛의 방향', 'Гэрлийн чиглэл', 'Direction of light'] }],
+    draw: function (c, t, s) {
+      var a = ((s.play ? t * 36 : s.ang) % 360 + 360) % 360, r = a * Math.PI / 180, lx = Math.cos(r), ly = -Math.sin(r); s.angNow = a; c.fillStyle = K.grad(c, 0, 720, ['#191512', '#0b090a']); c.fillRect(0, 0, 1280, 720); if (!GX.need('x_khu', 'x_khu_d')) return;
+      glow(c, 330 + lx * 180, 360 - ly * 260, 430, '#4a3312', .9); var L = [lx, ly, .34], o = { n: 'x_khu', th: .12, L: L, amb: .12, dif: 1.75, spec: .22, bump: 4.6, blur: 2, gloss: 14, tint: [1.12, 1, .84] };
+      if (GX.begin(1280, 720)) { GX.relief(Object.assign({ x: 330, y: 360, s: 660, ry: -.06 + lx * .05 }, o)); GX.end(c, 0, 0, 1280, 720); GX.begin(1280, 720); GX.relief(Object.assign({ x: 850, y: 470, s: 2350 }, o)); c.save(); c.beginPath(); c.arc(850, 330, 246, 0, TAU); c.clip(); c.fillStyle = '#000'; c.fillRect(600, 80, 500, 500); GX.end(c, 0, 0, 1280, 720); c.restore(); } else K.cut(c, 'x_khu', 330, 360, 660);
+      dot(c, 850, 330, 248, null, GOLD, 4); c.save(); c.setLineDash([6, 7]); dot(c, 850, 330, 296, null, 'rgba(232,189,106,.35)', 2); c.restore(); c.strokeStyle = GOLD; c.lineWidth = 3; dot(c, 330, 318, 69, null, GOLD, 3); ln(c, [[350, 252], [800, 90]], 'rgba(232,189,106,.45)', 1.5); ln(c, [[350, 384], [800, 572]], 'rgba(232,189,106,.45)', 1.5);
+      var x = 850 + lx * 296, y = 330 - ly * 296; glow(c, x, y, 130, '#ffdf9a', .9); dot(c, x, y, 12, '#fff6df'); tx(c, ['글자 확대', 'Үсгийг томруулах', 'Magnified surface'], 850, 668, 28, '#fff', { al: 'center' });
+    } };
+
+  /* ── 비문·문서 해설 화면 ── o: {img, name, rows, dir 'x'|'y', rev, stone, box [x,y,w,h](사진 안 글자 자리), poster} */
+  function reader(o) {
+    return { w: 1280, h: 720, dur: 12, poster: 5, loop: true, ctl: [{ k: 'lg', type: 'opts', items: ['원문', '번역', '낭독'].map(function (x, i) { return [x, ['Эх бичвэр', 'Орчуулга', 'Уншлага'][i], ['Original', 'Translation', 'Reading aloud'][i]]; }), v: 0 }],
+      draw: function (c, t, s) {
+        c.fillStyle = K.grad(c, 0, 720, ['#171310', '#0a090b']); c.fillRect(0, 0, 1280, 720); var im = GX.img(o.img); if (!im || (o.stone && !GX.need(o.img + '_d'))) return;
+        var R = o.rows, p = t / 12 * R, n = Math.floor(p) % R, f = p % 1, q = o.rev ? R - 1 - n : n, ar = im.naturalWidth / im.naturalHeight, w = Math.min(o.wide ? 1180 : 660, (o.wide ? 300 : 640) * ar), h = w / ar, x0 = o.wide ? 50 + (1180 - w) / 2 : 40 + (660 - w) / 2, y0 = o.wide ? 40 + (300 - h) / 2 : 40 + (640 - h) / 2, b = o.box, X = x0 + b[0] * w, Y = y0 + b[1] * h, bw = b[2] * w, bh = b[3] * h, v = o.dir === 'x', cell = v ? [X + q * bw / R, Y, bw / R, bh] : [X, Y + q * bh / R, bw, bh / R];
+        glow(c, x0 + w / 2, y0 + h / 2, w * .75, '#3a2a18', .8);
+        var lit = function (amb, dif) { if (!GX.begin(1280, 720)) return false; GX.relief({ n: o.img, x: x0 + w / 2, y: y0 + h / 2, s: h, th: .06, L: v ? [Math.sin(t * .8) * .9, .5, .5] : [Math.sin(t * .8) * .8, .75, .5], amb: amb, dif: dif, spec: .08, bump: 1.6, blur: 1.8, tint: [1.04, 1, .93] }); GX.end(c, 0, 0, 1280, 720); return true; };
+        if (!o.stone || !lit(.40, .38)) { c.save(); c.shadowColor = '#000'; c.shadowBlur = 40; c.shadowOffsetY = 18; c.drawImage(im, x0, y0, w, h); c.restore(); c.fillStyle = 'rgba(8,8,14,.50)'; c.fillRect(x0, y0, w, h); }
+        c.save(); c.beginPath(); c.rect(cell[0], cell[1], cell[2], cell[3]); c.clip(); if (!o.stone || !lit(.62, .66)) c.drawImage(im, x0, y0, w, h); c.restore();
+        c.save(); c.shadowColor = GOLD; c.shadowBlur = 16; c.strokeStyle = GOLD; c.lineWidth = 3; rr(c, cell[0] - 2, cell[1] - 2, cell[2] + 4, cell[3] + 4, 4); c.stroke(); c.restore(); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,205,120,.10)'; if (v) c.fillRect(cell[0], cell[1], cell[2], cell[3] * f); else c.fillRect(cell[0], cell[1], cell[2] * f, cell[3]); c.restore();
+        var P = o.wide ? [50, 372, 1180, 300] : [740, 40, 500, 640]; tx(c, o.name, P[0], P[1] + 22, 34, '#fff', { b: 700, w: P[2] });
+        // 확대한 줄: 사진에서 그 줄만 오려 크게
+        var zx = P[0], zy = P[1] + (o.wide ? 56 : 104), zw = o.wide ? 560 : P[2], zh = o.wide ? 190 : 216; c.save(); rr(c, zx, zy, zw, zh, 10); c.clip(); c.fillStyle = '#000'; c.fillRect(zx, zy, zw, zh);
+        var ix = (cell[0] - x0) / w * im.naturalWidth, iy = (cell[1] - y0) / h * im.naturalHeight, iw = cell[2] / w * im.naturalWidth, ih = cell[3] / h * im.naturalHeight;
+        if (v) { var k1 = zw / 4.4 / iw, sh = zh / k1, sy = iy + Math.max(0, ih - sh) * f; c.drawImage(im, ix + iw / 2 - zw / k1 / 2, sy, zw / k1, sh, zx, zy, zw, zh); var cw = iw * k1; c.fillStyle = 'rgba(8,8,14,.55)'; c.fillRect(zx, zy, (zw - cw) / 2, zh); c.fillRect(zx + (zw + cw) / 2, zy, (zw - cw) / 2, zh); c.strokeStyle = 'rgba(232,189,106,.8)'; c.lineWidth = 2; c.strokeRect(zx + (zw - cw) / 2, zy - 4, cw, zh + 8); }
+        else { var k2 = zh / ih, tr2 = Math.max(0, iw * k2 - zw) * f; c.drawImage(im, ix, iy, iw, ih, zx - tr2, zy, iw * k2, zh); }
+        c.restore(); box(c, zx, zy, zw, zh, 10, null, 'rgba(232,189,106,.6)', 2); tag(c, [(n + 1) + '행 확대', (n + 1) + '-р мөр', 'Line ' + (n + 1)], zx + 12, zy + 30, 22, { f: 'rgba(8,10,18,.8)', c: '#ffd98a' });
+        var lx = o.wide ? P[0] + 610 : P[0], ly = o.wide ? P[1] + 62 : zy + zh + 36, lw = o.wide ? 570 : P[2], i;
+        for (i = 0; i < (o.wide ? 3 : 4); i++) { var on = i === (n % (o.wide ? 3 : 4)), hh = 54, y = ly + i * (hh + 8); box(c, lx, y, lw, hh, 8, on ? 'rgba(232,189,106,.16)' : 'rgba(255,255,255,.05)', on ? GOLD : null, 1.5); var no = n - n % (o.wide ? 3 : 4) + i + 1; tx(c, String(no), lx + 18, y + hh / 2, 20, on ? '#ffd98a' : '#8a8577', { b: 700 });
+          if (s.lg === 2) { for (var j = 0; j < 46; j++) { var am = on ? Math.abs(Math.sin(j * .9 + t * 7) * Math.sin(j * .37 + t * 2)) * 20 + 2 : 2; c.fillStyle = on && j / 46 < f ? GOLD : on ? '#a89a7c' : '#4c483f'; c.fillRect(lx + 60 + j * (lw - 84) / 46, y + hh / 2 - am, 4, am * 2); } }
+          else { var L2 = [.94, .82, .97, .74][i], pr = on ? (s.lg ? f : 1) : 1; c.fillStyle = on ? '#efe6d2' : '#5b564b'; rr(c, lx + 60, y + 15, (lw - 90) * L2 * pr, 8, 4); c.fill(); rr(c, lx + 60, y + 32, (lw - 90) * L2 * .66 * pr, 8, 4); c.fill(); } }
+        tx(c, ['번역문은 박물관 감수 후 표시', 'Орчуулгыг музейн хяналтын дараа оруулна', 'Translations added after museum review'], lx, o.wide ? 652 : 668, 20, '#a99f8c', { w: lw });
+      } };
+  }
+  SC.uigur = reader({ img: 'x_uig', wide: 1, stone: 1, rows: 4, dir: 'y', box: [.05, .16, .86, .72], name: ['모윤추르 칸 비문', 'Моюнчур хааны бичээс', 'Moyun Chur Khagan inscription'] });
+  SC.kublai = reader({ img: 'x_kub', stone: 1, rows: 12, dir: 'x', rev: 1, box: [.10, .27, .86, .68], name: ['쿠빌라이 칸 비문', 'Хубилай хааны бичээс', 'Khubilai Khaan inscription'] });
+  SC.scroll = reader({ img: 'x_scr', wide: 1, rows: 10, dir: 'x', box: [.02, .05, .96, .9], name: ['『몽골원류』 두루마리', '«Эрдэнийн товч» хуйлмал', 'Erdeni-yin Tobchi scroll'] });
+
+  /* ── 유적지 3D 공간기록: 발굴 때 지상형 스캐너로 한 번 기록 → 완성된 3D 데이터 → 전시실에서 돌려 보기 ── */
+  var CV = 'attribute vec3 p;attribute vec4 q;uniform float yaw,pit,k,t,size,pq,zoom,fr;uniform vec2 res,off;varying vec4 c;void main(){vec3 w=vec3(-11.5,-1.,-24.5)+p*vec3(23.,13.5,26.);vec3 pv=vec3(0.,3.5,-11.);vec3 v=w-pv;float cy=cos(yaw),sy=sin(yaw);v.xy=vec2(cy*v.x-sy*v.y,sy*v.x+cy*v.y);float cp=cos(pit),sp=sin(pit);v.yz=vec2(cp*v.y-sp*v.z,sp*v.y+cp*v.z);w=v+pv;\n' +
+    'vec3 C=vec3(-12.,-36.,2.5),f=normalize(vec3(.2,2.5,-10.6)-C),r=normalize(cross(f,vec3(0.,0.,1.))),u=cross(r,f),d=w-C;float z=dot(f,d);vec2 n=vec2(dot(r,d),dot(u,d)*1.33333)/(z*.37388)*zoom;float o=(p.x*.72+(1.-p.z)*.28)*.94+q.w*.05;float on=step(o,k);float h=exp(-abs(o-k)*60.)*step(k,1.05);\n' +
+    'vec3 g=mix(vec3(.10,.42,.95),vec3(1.,.74,.32),smoothstep(-.1,1.,p.z));vec3 col=mix(g*(.30+dot(q.rgb,vec3(.5))),q.rgb*1.55,fr);col+=vec3(.5,.95,1.)*h*1.2;c=vec4(col*on,on);gl_Position=vec4((off+n*.5*vec2(res.y*1.33333,res.y))/res*2.-1.,(z-20.)/60.,1.);gl_Position.y=(off.y/res.y)*2.-1.+n.y;gl_PointSize=(size*38./z+h*2.5)*pq*zoom;if(on<.5)gl_Position=vec4(3.);}';
+  var CF = 'varying vec4 c;void main(){vec2 d=gl_PointCoord-.5;if(dot(d,d)>.25)discard;gl_FragColor=c;}';
+  function cloud(c, x, y, w, h, o) {
+    var raw = GX.raw('cloud'); if (!raw || !GX.begin(w, h)) return false; var g = GX.gl(), p = GX.prog('cloud', CV, CF); g.useProgram(p); g.enable(g.DEPTH_TEST); GX.noattr(); GX.buf('cloud', function () { return raw; });
+    GX.attr(p, 'p', 3, g.UNSIGNED_SHORT, true, 10, 0); GX.attr(p, 'q', 4, g.UNSIGNED_BYTE, true, 10, 6); GX.uni(p, { yaw: o.yaw || 0, pit: o.pit || 0, k: o.k === undefined ? 2 : o.k, t: o.t || 0, size: (o.size || 2.6) * h / 720, zoom: o.zoom || 1, fr: o.fr === undefined ? 1 : o.fr, res: [w, h], off: [w * (o.ox === undefined ? .5 : o.ox), h * (o.oy === undefined ? .5 : o.oy)] }); g.drawArrays(g.POINTS, 0, raw.byteLength / 10); g.disable(g.DEPTH_TEST); GX.end(c, x, y, w, h); return true;
+  }
+  K.cloud = cloud;
+  var ST = [['발굴할 때 지상형 스캐너로 한 번만 기록', 'Малтлагын үед газрын сканераар нэг л удаа баримтжуулна', 'Recorded just once, with a ground scanner during excavation'], ['수천만 개의 점으로 남긴 유적의 모습', 'Олон сая цэгээр үлдээсэн дурсгалт газрын дүр', 'The site preserved as millions of measured points'], ['전시실에서는 완성된 데이터를 돌려 보기', 'Танхимд бэлэн өгөгдлийг эргүүлж үзнэ', 'In the gallery, visitors turn the finished data']];
+  SC.scan = { w: 1280, h: 720, dur: 15, poster: 6.6, loop: true, ch: [[0, ['현장 기록', 'Газар дээрх баримтжуулалт', 'Recording on site']], [5, ['3D 데이터', '3D өгөгдөл', '3D data']], [10, ['전시실에서 돌려 보기', 'Танхимд эргүүлж үзэх', 'Turning it in the gallery']]],
+    draw: function (c, t) {
+      var W = 1280, H = 720; c.fillStyle = K.grad(c, 0, H, ['#0b0f18', '#07080c']); c.fillRect(0, 0, W, H); if (!GX.need('tb', 'scanner') || !GX.raw('cloud')) return; var n = t < 5 ? 0 : t < 10 ? 1 : 2;
+      if (t < 10) {
+        var k = cl((t - .7) / 3.9) * 1.06, m = sg(t, 5, 6), yaw = m * (Math.sin((t - 5) * .95) * .62), ox = mix(.56, .5, m); c.save(); c.globalAlpha = mix(.42, 0, sg(t, 4.2, 5.2)); var im = GX.img('tb'); c.drawImage(im, W * ox - 480, 0, 960, 720); c.restore();
+        if (!cloud(c, 0, 0, W, H, { k: t > 5 ? 2 : k, t: t, yaw: yaw, pit: m * (.10 + .06 * Math.sin(t)), ox: ox, fr: mix(.9, .55 + .45 * Math.sin((t - 5) * 1.2), m), zoom: mix(1, .96, m) })) c.drawImage(im, W * ox - 480, 0, 960, 720);
+        var a = 1 - sg(t, 4.8, 5.6); if (a > 0) { c.save(); c.globalAlpha = a; var sx = 196, sy = 214, X = W * ox - 480 + 130 + k * 800; if (t > .7 && k < 1.05) { c.save(); c.globalCompositeOperation = 'lighter'; var g = c.createLinearGradient(sx, sy, X, 420); g.addColorStop(0, 'rgba(90,220,255,.5)'); g.addColorStop(1, 'rgba(90,220,255,.03)'); c.fillStyle = g; K.poly(c, [[sx, sy], [X - 26, 0], [X + 26, 0], [X + 10, 720], [X - 40, 720]]); c.fill(); c.restore(); glow(c, sx, sy, 60, '#5ad8ff', .9); } K.cut(c, 'scanner', 190, 400, 470, { sh: '#000' }); tag(c, ['지상형 3D 스캐너', 'Газрын 3D сканер', 'Ground 3D scanner'], 190, 664 - 6, 22, { al: 'center' }); c.restore(); }
+      } else {
+        var z = 1 + .03 * sg(t, 10, 15); c.save(); c.translate(W * .3, H * .5); c.scale(z, z); c.translate(-W * .3, -H * .5); K.pic(c, 's81_1', 0, 0, W, H, 0, 0, 1, 1); c.fillStyle = 'rgba(6,6,10,.35)'; c.fillRect(0, 0, W, H); K.pic(c, 's81_1', 0, 0, W * .33, H, 0, 0, .33, 1); var bx = 470, by = 96, bw = 740, bh = 430; glow(c, bx + bw / 2, by + bh / 2, 560, '#17364a', .9); box(c, bx - 12, by - 12, bw + 24, bh + 24, 8, '#0a0a0d', '#6d5a3a', 3); c.save(); c.beginPath(); c.rect(bx, by, bw, bh); c.clip(); c.fillStyle = K.grad(c, by, by + bh, ['#0d1622', '#070a10']); c.fillRect(bx, by, bw, bh); var ya = Math.sin((t - 10) * 1.05) * .75; cloud(c, bx, by, bw, bh, { yaw: ya, pit: .08, zoom: 1.0, size: 3.4, fr: 1 }) || K.ph(c, 'tb', bx, by, bw, bh); c.restore();
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .28; c.fillStyle = K.grad(c, 540, 700, ['rgba(60,120,160,.8)', 'rgba(60,120,160,0)']); K.poly(c, [[bx + 20, 560], [bx + bw - 20, 560], [bx + bw + 60, 700], [bx - 40, 700]]); c.fill(); c.restore(); var hx = bx + bw / 2 + ya * 150; ln(c, [[bx + bw / 2 - 130, by + bh - 34], [bx + bw / 2 + 130, by + bh - 34]], 'rgba(255,255,255,.35)', 4); dot(c, hx * .85 + (bx + bw / 2) * .15, by + bh - 34, 11, GOLD); c.restore();
+      }
+      K.shade(c, 560, W, 160, .85); var st = [0, 5, 10][n]; tx(c, ST[n], W / 2, 688, LANG ? 26 : 30, '#fff', { al: 'center', b: 700, a: sg(t, st, st + .6), sh: '#000' });
+    } };
+})(K);
